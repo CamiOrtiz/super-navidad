@@ -1,0 +1,33 @@
+### Listar todos los productos
+GET http://localhost:3000/productos/
+
+### Obtener uno
+GET http://localhost:3000/productos/1
+
+### Producto que no existe (404)
+GET http://localhost:3000/productos/99
+
+### Crear un producto válido (201)
+POST http://localhost:3000/productos
+Content-Type: application/json
+
+{
+  "sku": "VINO-CS-750",
+  "nombre": "Vino Cabernet Sauvignon 750 ml",
+  "precio": 6990,
+  "categoria": "bebidas"
+}
+
+### Crear un producto inválido (400)
+POST http://localhost:3000/productos
+Content-Type: application/json
+
+{
+  "sku": "X",
+  "precio": "barato",
+  "categoria": "juguetes"
+}
+
+
+### Obtener producto por categoria
+GET http://localhost:3000/productos/categoria/navidad
