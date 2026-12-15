@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { ProductosService } from './productos.service';
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto'; 
+import type { Categoria } from './entities/producto.entity';
 
 @Controller('productos')
 export class ProductosController {
@@ -33,7 +34,7 @@ export class ProductosController {
   }
 
   @Get('categoria/:categoria')
-  findByCategory(@Param('categoria') categoria: string) {
+  findByCategory(@Param('categoria') categoria: Categoria) {
     return this.productosService.findByCategory(categoria);
   }
   

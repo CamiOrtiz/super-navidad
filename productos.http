@@ -1,6 +1,43 @@
 ### Listar todos los productos
 GET http://localhost:3000/productos/
 
+### Crear pan de pascua
+POST http://localhost:3000/productos
+Content-Type: application/json
+
+{
+  "sku": "PAN-PASCUA-1KG",
+  "nombre": "Pan de Pascua 1 kg",
+  "precio": 5990,
+  "precioOferta": 4490,
+  "categoria": "navidad"
+}
+
+### Crear Pavo
+POST http://localhost:3000/productos
+Content-Type: application/json
+
+{
+  "sku": "PAVO-ENTERO-KG",
+  "nombre": "Pavo entero congelado (kg)",
+  "precio": 4990,
+  "categoria": "carnes"
+}
+
+### Crear Bebida
+POST http://localhost:3000/productos
+Content-Type: application/json
+
+
+{
+  "sku": "COLA-3L",
+  "nombre": "Bebida cola 3 L",
+  "precio": 2490,
+  "categoria": "bebidas"
+}
+
+
+
 ### Obtener uno
 GET http://localhost:3000/productos/1
 
@@ -28,6 +65,17 @@ Content-Type: application/json
   "categoria": "juguetes"
 }
 
-
 ### Obtener producto por categoria
 GET http://localhost:3000/productos/categoria/navidad
+
+### Cambiar el precio del pavo
+PATCH  http://localhost:3000/productos/2
+Content-Type: application/json
+
+{
+  "precioOferta": 3990
+}
+
+### Borrar la bebida
+DELETE http://localhost:3000/productos/3
+

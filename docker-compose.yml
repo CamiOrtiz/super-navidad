@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: super-navidad-db
+    environment:
+      POSTGRES_USER: super
+      POSTGRES_PASSWORD: super123
+      POSTGRES_DB: supermercado
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

@@ -1,43 +1,53 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
+import { InjectRepository } from '@nestjs/typeorm';
+import {Not, Repository } from 'typeorm'
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
 import { Producto } from './entities/producto.entity';
+import type { Categoria } from './entities/producto.entity';
 
 
 @Injectable()
 export class ProductosService {
 
-  constructor(@Inject(CACHE_MANAGER) private readonly cache: Cache) {}
+  constructor(
+    @InjectRepository(Producto) private readonly repo: Repository<Producto>,
+    @Inject(CACHE_MANAGER) private readonly cache: Cache
+  ) {}
 
-  private productos: Producto[] = [
-    {id: 1, sku: 'PAN-PASCUA-1KG', nombre: 'Pan de Pascua 1 kg', precio: 5990, precioOferta: 4490, categoria: 'navidad'},
-    {id: 2, sku: 'PAVO-ENTERO-KG', nombre: 'Pavo entero congelado (kg)', precio: 4990, categoria: 'carnes'},
-    {id: 3, sku: 'PEPSI-ZERO-1LT', nombre: 'Pepsi Zero 1 lt', precio: 2990, precioOferta: 1500, categoria: 'bebidas'},
-    {id: 4, sku: 'ARROZ INTEGRAL-1KG', nombre: 'Arroz Integral 1 kg', precio: 1500, categoria: 'navidad'},
- 
+  async create(dto: CreateProductoDto): Promise<Producto> {
+    const producto = this.repo.create(dto);
 
-  ];
-
-  private siguienteId = 5;
-
-  private esperar(ms: number){
-    return new Promise(resolve => setTimeout(resolve, ms))
+    try{
+      const guardado = await this.repo.save(producto);
+      await this.invalidarCategoria(guardado.categoria);
+      return guardado;       
+    } catch(error) {
+      const codigo = (error as { code?: string }).code;
+      if (codigo === '23505'){
+        throw new ConflictException(`Ya existe un producto con el SKU ${dto.sku}`)
+      }
+      throw error;
+    }
   }
 
-  create(dto: CreateProductoDto) : Producto {
-    const nuevo: Producto = { id: this.siguienteId++, ...dto};
-    this.productos.push(nuevo)
-    return nuevo
+
+  findAll(): Promise<Producto[]> {
+    return this.repo.find({ order: { id: 'ASC'}});
   }
 
-  findAll(): Producto[] {
-    return this.productos;
+    async findOne(id: number) : Promise<Producto> {
+    const producto = await this.repo.findOneBy( { id });
+    if(!producto){
+      throw new NotFoundException(`No existe el producto con id ${id}`);
+    }    
+    return producto;
   }
 
-  async findByCategory(category: string): Promise<Producto[]> {
-    const clave =`productos:categoria:${category}`;
+  async findByCategory(categoria: Categoria): Promise<Producto[]> {
+    const clave =`productos:categoria:${categoria}`;
 
     const enCache = await this.cache.get<Producto[]>(clave);       
     if(enCache){
@@ -45,34 +55,33 @@ export class ProductosService {
       return enCache;
     }
 
-    console.log(`${clave} desde la BASE DE DATOS`);
-    await this.esperar(1000)
-    const productos = this.productos.filter(p => p.categoria === category);
-      
-    await this.cache.set(clave, productos, 60_000);
-    return productos;
-     
-
+    console.log(`${clave} desde POSTGRESQL`);
+    const productos = await this.repo.findBy({ categoria})
+    await this.cache.set(clave, productos, 60_000)
+    return productos;   
   }
 
 
-
-  findOne(id: number) : Producto {
-    const producto = this.productos.find(p => p.id === id);
-    if(!producto){
-      throw new NotFoundException(`{No existe el producto con el id ${id}`);
-    }
-    return producto;
-  }
-
-  update(id: number, dto: UpdateProductoDto): Producto {
-    const producto = this.findOne(id)
+  async update(id: number, dto: UpdateProductoDto): Promise<Producto> {
+    const producto = await this.findOne(id);
+    const categoriaAnterior = producto.categoria;
     Object.assign(producto, dto);
-    return producto;
+    const guardado = await this.repo.save(producto);
+    await this.invalidarCategoria(guardado.categoria);
+    return guardado 
   }
 
-  remove(id: number) : void{
-    this.findOne(id)
-    this.productos = this.productos.filter(p => p.id !== id);
+  async remove(id: number) : Promise<void>{
+    const producto = await this.findOne(id);
+    await this.repo.remove(producto);
+    await this.invalidarCategoria(producto.categoria);
   }
+
+
+  private async invalidarCategoria(categoria: string){
+    await this.cache.del(`productos:categoria:${categoria}`);
+    console.log(`caché de "{categoria}" invalidada`)
+
+  }
+
 }
